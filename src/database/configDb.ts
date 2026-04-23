@@ -5,46 +5,58 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 // PostgreSQL Configuration
-export const Config = {
-  dbConfig: {
-    user: process.env.DB_USER,
-    host: process.env.DB_HOST,
-    database: process.env.DB_NAME,
-    password: String(process.env.DB_PASSWORD || ''), 
-    port: Number(process.env.DB_PORT),
-  }
+const dbConfig: pkg.PoolConfig = {
+  user: process.env.DB_USER,
+  host: process.env.DB_HOST,
+  database: process.env.DB_NAME,
+  password: process.env.DB_PASSWORD ?? '',
+  port: Number(process.env.DB_PORT),
 };
 
-// Create a connection pool
-let globalPool: InstanceType<typeof Pool> | null = null;
+// Connection pool singleton
+let globalPool: pkg.Pool | null = null;
 
-const initDatabaseConnection = async () => {
+const initDatabaseConnection = async (): Promise<pkg.Pool> => {
   if (globalPool) {
-    console.log('Using existing PostgreSQL connection');
+    console.log('Using existing PostgreSQL connection pool');
     return globalPool;
   }
 
   try {
-    globalPool = new Pool(Config.dbConfig);
+    globalPool = new Pool(dbConfig);
 
-    // Test connection
-    await globalPool.query('SELECT 1');
+    // Verify the connection is actually reachable
+    const client = await globalPool.connect();
+    client.release();
 
-    console.log('Connected to PostgreSQL Database');
+    console.log('Connected to PostgreSQL database');
     return globalPool;
   } catch (error) {
-    console.error('Database Connection Failed!', error);
+    console.error('Database connection failed:', error);
+    globalPool = null; // Reset so a retry is possible
     throw error;
   }
 };
 
-// Get pool
-export const getDbPool = (): InstanceType<typeof Pool> => {
+// Get the active pool (throws if not yet initialised)
+export const getDbPool = (): pkg.Pool => {
   if (!globalPool) {
-    throw new Error('Database not connected. Call initDatabaseConnection() first.');
+    throw new Error(
+      'Database not initialised. Call initDatabaseConnection() first.'
+    );
   }
   return globalPool;
 };
 
+// Gracefully close the pool (useful in tests or on shutdown)
+export const closeDatabaseConnection = async (): Promise<void> => {
+  if (globalPool) {
+    await globalPool.end();
+    globalPool = null;
+    console.log('PostgreSQL connection pool closed');
+  }
+};
+
+export { dbConfig };
 export default initDatabaseConnection;
 

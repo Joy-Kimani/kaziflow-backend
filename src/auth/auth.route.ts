@@ -1,12 +1,9 @@
-import { getDbPool } from "../database/configDb.js";
+import { Hono } from "hono";
+import * as authController from "./auth.controller.js";
 
-//create user 
-export const createUserService =  async (email:string, password_hash:string, full_name:string, avatar_url:string): Promise<string> => {
-    const db = getDbPool();
-    const result = await db.request()
-         .input('email', email)
-         .input('password_hash', password_hash)
-         .input('full_name', full_name)
-         .input('avatar_url', avatar_url)
-    return result.rowsAffected[0] === 1 ? "User Registered successfully" : "Failed to register user";
-}
+const authRoutes = new Hono();
+
+authRoutes.post("/register", authController.createUser);
+authRoutes.post("/login", authController.loginUser);
+
+export default authRoutes;
