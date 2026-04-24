@@ -15,7 +15,7 @@ import { getDbPool } from "../database/configDb.js";
 export const createUserService = async (email: string,password_hash: string,avatar_url: string,first_name: string,last_name: string
 ) => {
   try {
-     const db = getDbPool();
+    const db = getDbPool();
     const result = await db.query(
       `INSERT INTO users (email, password_hash, avatar_url, first_name, last_name)
        VALUES ($1, $2, $3, $4, $5)

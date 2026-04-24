@@ -28,11 +28,7 @@
 -- -- TEAM MEMBERS
 -- -- =========================
 -- CREATE TABLE team_members (
---   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
---   team_id UUID REFERENCES teams(id) ON DELETE CASCADE,
---   user_id UUID REFERENCES users(id) ON DELETE CASCADE,
---   role TEXT CHECK (role IN ('owner','admin','member')) DEFAULT 'member',
---   joined_at TIMESTAMP DEFAULT NOW(),
+--   _ TIMESTAMP DEFAULT NOW(),
 --   UNIQUE(team_id, user_id)
 -- );
 

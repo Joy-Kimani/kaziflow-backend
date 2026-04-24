@@ -3,6 +3,8 @@ import { Hono } from 'hono';
 import initDatabaseConnection, { getDbPool } from './database/configDb.js';
 import authRoutes from './auth/auth.route.js';
 import { logger } from 'hono/logger'
+import userRoutes from './users/user.route.js';
+import teamRoutes from './teams/team.routes.js';
 
 
 const app = new Hono()
@@ -35,6 +37,8 @@ app.notFound((c) => {
 
 //mount routes
 app.route('/api', authRoutes);
+app.route('/api', userRoutes);
+app.route('/api', teamRoutes);
 
 // Initialize database connection before starting the server
 initDatabaseConnection()
