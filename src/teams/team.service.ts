@@ -1,57 +1,77 @@
 import { getDbPool } from "../database/configDb.js";
 
-interface TeamResponse {
+interface Team {
   id: string;
   name: string;
   owner_id: string;
   created_at: Date;
 }
 
-//get all teams 
-export const getAllTeamsService = async(): Promise<TeamResponse[]> => {
-    const db = getDbPool();
-    const result = await db.query(
-        `SELECT * FROM teams ORDER BY created_at DESC`
-    );
-    return result.rows;
+// Get all teams for a user (teams where user is a member)
+export const getUserTeams = async (user_id: string): Promise<Team[]> => {
+  const db = getDbPool();
+  const result = await db.query(
+    `SELECT t.* FROM teams t 
+     JOIN team_members tm ON tm.team_id = t.id 
+     WHERE tm.user_id = $1 
+     ORDER BY t.created_at DESC`,
+    [user_id]
+  );
+  return result.rows;
 };
 
-//get team by team_id
-export const getTeamByIdService = async(id:string): Promise<TeamResponse | null> => {
-    const db = getDbPool();
-    const result = await db.query(
-        `SELECT * FROM teams WHERE id = $1`,
-        [id]
-    );
-    return result.rows[0] || null;
+// Get single team
+export const getTeamById = async (id: string): Promise<Team | null> => {
+  const db = getDbPool();
+  const result = await db.query(
+    `SELECT * FROM teams WHERE id = $1`,
+    [id]
+  );
+  return result.rows[0] || null;
 };
 
-//get teams by owner_id
-export const getTeamsByOwnerIdService = async(owner_id:string): Promise<TeamResponse[]> => {
-    const db = getDbPool();
-    const result = await db.query(
-        `SELECT * FROM teams WHERE owner_id = $1 ORDER BY created_at DESC`,
-        [owner_id]
+// Create team and add owner as member
+export const createTeam = async (name: string,owner_id: string): Promise<Team> => {
+  const db = getDbPool();
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const teamResult = await client.query(
+      `INSERT INTO teams (name, owner_id) VALUES ($1, $2) RETURNING *`,
+      [name, owner_id]
     );
-    return result.rows;
+    const team = teamResult.rows[0];
+    // add owner to team_members
+    await client.query(
+      `INSERT INTO team_members (team_id, user_id, role) VALUES ($1, $2, 'owner')`,
+      [team.id, owner_id]
+    );
+    await client.query("COMMIT");
+    return team;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
-//create team
-export const createTeamService = async(name:string, owner_id:string): Promise<TeamResponse> => {
-    const db = getDbPool();
-    const result = await db.query(
-        `INSERT INTO teams (name, owner_id) VALUES ($1, $2) RETURNING *`,
-        [name, owner_id]
-    );
-    return result.rows[0];
+// Update team name
+export const updateTeam = async (id: string,name: string): Promise<Team | null> => {
+  const db = getDbPool();
+  const result = await db.query(
+    `UPDATE teams SET name = $1 WHERE id = $2 RETURNING *`,
+    [name, id]
+  );
+  return result.rows[0] || null;
 };
 
-//delete team by team_id
-export const deleteTeamService = async(id:string): Promise<string> => {
-    const db = getDbPool();
-    const result = await db.query(
-        `DELETE FROM teams WHERE id = $1`,
-        [id]
-    );
-    return result.rowCount === 1 ? "Team deleted successfully" : "Failed to delete team, try again";
+// Delete team (should be protected at controller level)
+export const deleteTeam = async (id: string): Promise<boolean> => {
+  const db = getDbPool();
+  const result = await db.query(
+    `DELETE FROM teams WHERE id = $1`,
+    [id]
+  );
+  return result.rowCount === 1;
 };
