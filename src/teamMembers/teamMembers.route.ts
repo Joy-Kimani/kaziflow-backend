@@ -4,19 +4,19 @@ import * as teamMembersControllers from "./teamMembers.controller.js";
 
 const teamMembersRoutes = new Hono();
 
-// GET /api/teams/:team_id/members
-teamMembersRoutes.get("/:team_id", teamMembersControllers.getTeamMembers);
+// get all members of a team
+teamMembersRoutes.get("/teams/members/:team_id", teamMembersControllers.getTeamMembers);
 
-// GET /api/teams/:team_id/members/:user_id
-teamMembersRoutes.get("/:team_id/:user_id", teamMembersControllers.getTeamMember);
+// get specific member in a team
+teamMembersRoutes.get("/teams/members/:team_id/:user_id", teamMembersControllers.getTeamMemberController);
 
-// POST /api/teams/:team_id/members
-teamMembersRoutes.post("/", teamMembersControllers.addTeamMember);
+// invite member to a team
+teamMembersRoutes.post("/teams/members/:team_id", teamMembersControllers.addTeamMemberController);
 
-// PATCH /api/teams/:team_id/members/:user_id
-teamMembersRoutes.patch("/:team_id/:user_id", teamMembersControllers.updateTeamMemberRole);
+// update member role in a team
+teamMembersRoutes.put("/teams/members/:team_id/:user_id", teamMembersControllers.updateTeamMemberRoleController);
 
-// DELETE /api/teams/:team_id/members/:user_id
-teamMembersRoutes.delete("/:team_id/:user_id", teamMembersControllers.removeTeamMember);
+// remove member from a team
+teamMembersRoutes.delete("/teams/members/:team_id/:user_id", teamMembersControllers.removeTeamMemberController);
 
 export default teamMembersRoutes;

@@ -28,6 +28,18 @@ export const getTeamMember = async (team_id: string,user_id: string): Promise<Te
   return result.rows[0] || null;
 };
 
+// // Add member (invite or direct)
+// export const addTeamMember = async (team_id: string,user_id: string,role: "owner" | "admin" | "member" = "member"): Promise<TeamMember> => {
+//   const db = getDbPool();
+//   const result = await db.query(
+//     `INSERT INTO team_members (team_id, user_id, role)
+//      VALUES ($1, $2, $3)
+//      RETURNING *`,
+//     [team_id, user_id, role]
+//   );
+//   return result.rows[0];
+// };
+
 // Add member (invite or direct)
 export const addTeamMember = async (team_id: string,user_id: string,role: "owner" | "admin" | "member" = "member"): Promise<TeamMember> => {
   const db = getDbPool();
